@@ -295,6 +295,7 @@
         /* --- Responsividad --- */
         @media (max-width: 800px) {
             .main-content {
+                /* Esto es lo que apila las columnas */
                 flex-direction: column;
             }
             .simulator-container {
@@ -305,6 +306,7 @@
                 height: 250px;
             }
             .stack-item.top-indicator::after {
+                /* Oculta la etiqueta "TOPE" en móvil para ahorrar espacio */
                 display: none;
             }
             .console-container, .info-container {
@@ -576,4 +578,5 @@
         });
     </script>
 </body>
+
 </html>

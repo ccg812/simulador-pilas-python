@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Pila Futurista (Python+HTML)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- Configuración General (Más Transparente) --- */
+        :root {
+            --color-neon-cyan: #00ffff;
+            --color-neon-magenta: #ff00ff;
+            --color-neon-green: #39FF14;
+            --color-neon-yellow: #f3ff14;
+            --color-dark-purple: #1a022b;
+            --color-text: #e0e0e0;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --console-bg: rgba(0, 0, 0, 0.15);
+        }
+
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background-color: #000;
+            color: var(--color-text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Fondo de Neón Animado (Más Rápido) --- */
+        .background-animation {
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            z-index: -1;
+            background: linear-gradient(
+                45deg, 
+                var(--color-neon-cyan), 
+                var(--color-dark-purple), 
+                var(--color-neon-magenta),
+                var(--color-dark-purple)
+            );
+            background-size: 400% 400%;
+            animation: gradient-flow 8s ease infinite; /* <-- 8 segundos */
+        }
+
+        @keyframes gradient-flow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- Contenedor Principal (Más Transparente) --- */
+        .simulator-container {
+           width: 95%;
+           max-width: 1000px;
+           background: var(--glass-bg);
+           border: 1px solid var(--glass-border);
+           border-radius: 16px;
+           -webkit-backdrop-filter: blur(10px); /* Para Safari antiguo */
+           backdrop-filter: blur(10px); /* Estándar */
+           box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+           padding: 25px;
+           z-index: 1;
+        }
+
+        /* --- Encabezado --- */
+        .header h1 {
+            text-align: center;
+            font-size: 1.5rem;
+            color: #fff;
+            text-shadow: 0 0 10px var(--color-neon-cyan);
+            margin: 0 0 10px 0;
+        }
+        .header-line {
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--color-neon-cyan), transparent);
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        /* --- Layout de Paneles --- */
+        .main-content {
+            display: flex;
+            flex-direction: row;
+            gap: 25px;
+        }
+        .left-panel {
+            flex: 1.5;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* --- Visualización de la Pila --- */
+        .stack-visualization {
+            background: var(--console-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 20px;
+            height: 350px;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .stack-base {
+            width: 90%;
+            height: 5px;
+            background: var(--color-neon-cyan);
+            border-radius: 5px;
+            box-shadow: 0 0 15px var(--color-neon-cyan);
+        }
+
+        .stack-item {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 10px 20px;
+            width: 80%;
+            text-align: center;
+            margin-top: 8px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #fff;
+            position: relative;
+            transition: all 0.2s ease-in-out;
+            animation: slide-in 0.3s ease-out;
+        }
+
+        .stack-item.top-indicator::after {
+            content: '« TOPE »';
+            position: absolute;
+            top: 50%;
+            right: -70px;
+            transform: translateY(-50%);
+            font-size: 0.8rem;
+            color: var(--color-neon-cyan);
+            text-shadow: 0 0 8px var(--color-neon-cyan);
+            animation: pulse 1.5s infinite;
+        }
+        
+        /* --- Estilos de Animación PEEK --- */
+        .stack-item.scanning {
+            border-color: var(--color-neon-yellow);
+            box-shadow: 0 0 10px var(--color-neon-yellow);
+            transform: scale(1.02);
+        }
+        .stack-item.found-top {
+            border-color: var(--color-neon-green);
+            background: rgba(57, 255, 20, 0.1);
+            box-shadow: 0 0 20px var(--color-neon-green);
+            transform: scale(1.05);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.7; } 50% { opacity: 1; } 100% { opacity: 0.7; }
+        }
+        @keyframes slide-in {
+            from { transform: translateY(-30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* --- Controles --- */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .control-group {
+            display: flex;
+            gap: 15px;
+        }
+        input[type="text"] {
+            flex-grow: 1;
+            background: var(--console-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 12px;
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: var(--color-neon-cyan);
+            box-shadow: 0 0 10px var(--color-neon-cyan);
+        }
+
+        button {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #fff;
+            background: transparent;
+            border: 2px solid;
+            border-radius: 8px;
+            padding: 12px 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-grow: 1;
+        }
+        button:disabled {
+            border-color: #555;
+            color: #555;
+            cursor: not-allowed;
+        }
+        button .icon { font-size: 1.2rem; line-height: 1; }
+
+        .btn-push { border-color: var(--color-neon-cyan); }
+        .btn-push:not(:disabled):hover { background: var(--color-neon-cyan); color: #000; box-shadow: 0 0 15px var(--color-neon-cyan); }
+        
+        .btn-pop { border-color: var(--color-neon-magenta); }
+        .btn-pop:not(:disabled):hover { background: var(--color-neon-magenta); color: #000; box-shadow: 0 0 15px var(--color-neon-magenta); }
+        
+        .btn-peek { border-color: var(--color-neon-green); }
+        .btn-peek:not(:disabled):hover { background: var(--color-neon-green); color: #000; box-shadow: 0 0 15px var(--color-neon-green); }
+
+        /* --- Paneles (Consola e Info) --- */
+        .panel {
+            background: var(--console-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 15px;
+            color: var(--color-text);
+        }
+        .panel h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            color: #fff;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 8px;
+        }
+
+        /* Mini Consola */
+        .console-container {
+            height: 250px;
+        }
+        .console-log {
+            height: 200px;
+            overflow-y: auto;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.9rem;
+        }
+        .console-log p {
+            margin: 3px 0;
+            word-break: break-all;
+        }
+        .log-info { color: #ccc; }
+        .log-success { color: var(--color-neon-green); }
+        .log-error { color: var(--color-neon-magenta); }
+
+        /* Panel de Información */
+        .info-container {
+            height: 205px;
+        }
+        #info-panel {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+        #info-panel b {
+            color: var(--color-neon-cyan);
+        }
+        #info-panel .error-state-details {
+            display: block;
+            margin-top: 10px;
+            padding: 8px;
+            background: rgba(255, 0, 255, 0.05);
+            border-left: 3px solid var(--color-neon-magenta);
+        }
+
+        /* --- Responsividad --- */
+        @media (max-width: 800px) {
+            .main-content {
+                flex-direction: column;
+            }
+            .simulator-container {
+                width: 90%;
+                padding: 15px;
+            }
+            .stack-visualization {
+                height: 250px;
+            }
+            .stack-item.top-indicator::after {
+                display: none;
+            }
+            .console-container, .info-container {
+                height: 200px;
+            }
+        }
+    </style>
+    </head>
+<body>
+
+    <div class="background-animation"></div>
+
+    <main class="simulator-container">
+        
+        <header class="header">
+            <h1>SIMULADOR DE PILA (Python+HTML)</h1>
+            <div class="header-line"></div>
+        </header>
+
+        <div class="main-content">
+            <section class="left-panel">
+                <div class="stack-visualization">
+                    <div id="stack-container" class="stack-container"></div>
+                    <div class="stack-base"></div>
+                </div>
+                <div class="controls">
+                    <div class="control-group">
+                        <input type="text" id="item-input" placeholder="Ingresar valor...">
+                        <button id="push-btn" class="btn-push">
+                            <span class="icon">►</span> PUSH
+                        </button>
+                    </div>
+                    <div class="control-group">
+                        <button id="pop-btn" class="btn-pop">
+                            <span class="icon">◄</span> POP
+                        </button>
+                        <button id="peek-btn" class="btn-peek">
+                            <span class="icon">▲</span> PEEK
+                        </button>
+                    </div>
+                </div>
+            </section>
+            <section class="right-panel">
+                <div class="panel console-container">
+                    <h3>> CONSOLA DE OPERACIONES</h3>
+                    <div id="console-log" class="console-log"></div>
+                </div>
+                <div class="panel info-container">
+                    <h3>> MONITOR DE ESTADO</h3>
+                    <div id="info-panel">
+                        Pasa el cursor sobre un control para ver su descripción...
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- URL del Servidor Python ---
+            const API_URL = ''; // Usamos URLs relativas 
+
+            // --- Conexión con el DOM ---
+            const stackContainer = document.getElementById('stack-container');
+            const itemInput = document.getElementById('item-input');
+            const pushBtn = document.getElementById('push-btn');
+            const popBtn = document.getElementById('pop-btn');
+            const peekBtn = document.getElementById('peek-btn');
+            const consoleLog = document.getElementById('console-log');
+            const infoPanel = document.getElementById('info-panel');
+
+            // --- Funciones de Utilidad (Consola e Info) ---
+            const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+            function logOperation(message, type = 'info') {
+                const logEntry = document.createElement('p');
+                const timestamp = new Date().toLocaleTimeString();
+                logEntry.className = `log-${type}`;
+                logEntry.textContent = `[${timestamp}] ${message}`;
+                consoleLog.appendChild(logEntry);
+                consoleLog.scrollTop = consoleLog.scrollHeight;
+            }
+
+            function updateInfoPanel(htmlContent) {
+                infoPanel.innerHTML = htmlContent;
+            }
+
+            // --- Controladores de Eventos (Modificados) ---
+
+            // Evento PUSH (llama a /push en Python)
+            pushBtn.addEventListener('click', async () => {
+                const value = itemInput.value;
+                logOperation(`> PUSH("${value}")`, 'info');
+                
+                if (value === '') {
+                    logOperation('ERROR: Ingrese un valor para apilar.', 'error');
+                    updateInfoPanel('<b>ERROR:</b> No se puede apilar un valor vacío.');
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(`${API_URL}/push`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ item: value })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.error) {
+                        // Error de Desbordamiento desde Python
+                        logOperation(`[ERROR] ${data.error}`, 'error');
+                        updateInfoPanel(`
+                            <b>¡ERROR DE DESBORDAMIENTO!</b> La pila está llena. No se puede agregar <b>"${value}"</b>.
+                            <span class="error-state-details">Estado actual de la pila: [${data.stack.join(', ')}]</span>
+                        `);
+                    } else {
+                        // Éxito
+                        logOperation(`[OK] ${data.message}`, 'success');
+                        updateInfoPanel(`Elemento <b>"${value}"</b> agregado al tope.<span class="error-state-details">Estado actual de la pila: [${data.stack.join(', ')}]</span>`);
+                        itemInput.value = '';
+                        updateUI(data.stack); // Actualiza la UI con la pila del servidor
+                    }
+                } catch (err) {
+                    logOperation('Error de conexión con el servidor Python.', 'error');
+                    updateInfoPanel('<b>ERROR DE RED:</b> No se pudo conectar al servidor Python. ¿Está `app.py` corriendo?');
+                }
+                itemInput.focus();
+            });
+
+            // Evento POP (llama a /pop en Python)
+            popBtn.addEventListener('click', async () => {
+                logOperation('> POP()', 'info');
+                try {
+                    const response = await fetch(`${API_URL}/pop`, { method: 'POST' });
+                    const data = await response.json();
+                    
+                    if (data.error) {
+                        // Error de Subdesbordamiento
+                        logOperation(`[ERROR] ${data.error}`, 'error');
+                        updateInfoPanel(`
+                            <b>¡ERROR DE SUBDESBORDAMIENTO!</b> La pila está vacía.
+                            <span class="error-state-details">Estado actual de la pila: [Vacía]</span>
+                        `);
+                    } else {
+                        // Éxito
+                        logOperation(`[OK] ${data.message}`, 'success');
+                        updateInfoPanel(`Elemento quitado del tope.<span class="error-state-details">Estado actual de la pila: [${data.stack.join(', ')}]</span>`);
+                        updateUI(data.stack);
+                    }
+                } catch (err) {
+                    logOperation('Error de conexión con el servidor Python.', 'error');
+                    updateInfoPanel('<b>ERROR DE RED:</b> No se pudo conectar al servidor Python.');
+                }
+            });
+
+            // Evento PEEK (llama a /peek y luego anima)
+            peekBtn.addEventListener('click', async () => {
+                logOperation('> PEEK()', 'info');
+                
+                // 1. Pregunta al servidor el estado actual
+                let serverStack;
+                try {
+                    const response = await fetch(`${API_URL}/state`);
+                    const data = await response.json();
+                    if (data.stack.length === 0) {
+                         logOperation('ERROR: La Pila está vacía.', 'error');
+                         updateInfoPanel('<b>ANÁLISIS FALLIDO:</b> No hay elementos en la pila para analizar.');
+                         return;
+                    }
+                    serverStack = data.stack;
+                } catch (err) {
+                    logOperation('Error de conexión con el servidor Python.', 'error');
+                    updateInfoPanel('<b>ERROR DE RED:</b> No se pudo conectar al servidor Python.');
+                    return;
+                }
+
+                // 2. Ejecuta la animación en el frontend
+                toggleButtons(false);
+                const items = stackContainer.children;
+                
+                for (let i = 0; i < items.length; i++) {
+                    const itemElement = items[i];
+                    const value = itemElement.textContent;
+                    
+                    updateInfoPanel(`Analizando elemento [${i}]... Valor: <b>${value}</b>`);
+                    itemElement.classList.add('scanning');
+                    await sleep(400);
+
+                    if (i < items.length - 1) {
+                        itemElement.classList.remove('scanning');
+                    } else {
+                        itemElement.classList.remove('scanning');
+                        itemElement.classList.add('found-top');
+                        
+                        logOperation(`[OK] Tope encontrado: "${value}"`, 'success');
+                        updateInfoPanel(`<b>¡TOPE ENCONTRADO!</b> El elemento en el tope es <b>"${value}"</b>.`);
+                        
+                        await sleep(4000); // 4 segundos
+                        itemElement.classList.remove('found-top');
+                    }
+                }
+                
+                updateInfoPanel('Análisis completado. Esperando nueva operación...');
+                toggleButtons(true);
+            });
+            
+            // --- Eventos de Información (Hover) ---
+            function setupInfoListeners() {
+                const defaultInfo = 'Pasa el cursor sobre un control para ver su descripción...';
+                
+                pushBtn.onmouseover = () => updateInfoPanel('<b>PUSH (Apilar):</b> Envía el valor al servidor Python para agregarlo al tope de la pila.');
+                pushBtn.onmouseout = () => updateInfoPanel(defaultInfo);
+                
+                popBtn.onmouseover = () => updateInfoPanel('<b>POP (Desapilar):</b> Pide al servidor Python que quite y devuelva el elemento del tope.');
+                popBtn.onmouseout = () => updateInfoPanel(defaultInfo);
+                
+                peekBtn.onmouseover = () => updateInfoPanel('<b>PEEK (Analizar Tope):</b> Pide el estado al servidor y ejecuta un análisis visual para encontrar el tope.');
+                popBtn.onmouseout = () => updateInfoPanel(defaultInfo);
+            }
+            
+            // --- Funciones de UI ---
+            function toggleButtons(enabled) {
+                pushBtn.disabled = !enabled;
+                popBtn.disabled = !enabled;
+                peekBtn.disabled = !enabled;
+                itemInput.disabled = !enabled;
+            }
+
+            // Esta función ahora DIBUJA la pila que recibe del servidor
+            function updateUI(stackArray) {
+                stackContainer.innerHTML = ''; 
+                
+                for (let i = 0; i < stackArray.length; i++) {
+                    const item = stackArray[i];
+                    const stackElement = document.createElement('div');
+                    stackElement.classList.add('stack-item');
+                    stackElement.textContent = item;
+
+                    // El tope es ahora el último elemento del array
+                    if (i === stackArray.length - 1) {
+                        stackElement.classList.add('top-indicator');
+                    }
+                    stackContainer.appendChild(stackElement);
+                }
+            }
+
+            // --- Inicialización ---
+            async function initialize() {
+                logOperation('Simulador (Python+HTML) inicializado.', 'info');
+                updateInfoPanel('Sistema listo. Conectando con servidor Python...');
+                setupInfoListeners();
+                
+                // Carga el estado inicial de la pila desde el servidor
+                try {
+                    const response = await fetch(`${API_URL}/state`);
+                    const data = await response.json();
+                    updateUI(data.stack);
+                    logOperation('Conexión con servidor Python exitosa.', 'success');
+                    updateInfoPanel('Sistema listo. Estado de la pila sincronizado.');
+                } catch (err) {
+                    logOperation('Error de conexión con el servidor Python.', 'error');
+                    updateInfoPanel('<b>ERROR DE RED:</b> No se pudo conectar al servidor Python. Asegúrate de que `app.py` esté corriendo.');
+                }
+            }
+
+            initialize();
+        });
+    </script>
+</body>
+</html>

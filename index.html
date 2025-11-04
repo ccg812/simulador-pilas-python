@@ -2,8 +2,10 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulador de Pila Futurista (Python+HTML)</title>
+    
+    <title>Simulador de Pilas</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 
     <style>
@@ -49,7 +51,7 @@
                 var(--color-dark-purple)
             );
             background-size: 400% 400%;
-            animation: gradient-flow 8s ease infinite; /* <-- 8 segundos */
+            animation: gradient-flow 8s ease infinite;
         }
 
         @keyframes gradient-flow {
@@ -60,16 +62,17 @@
 
         /* --- Contenedor Principal (Más Transparente) --- */
         .simulator-container {
-           width: 95%;
-           max-width: 1000px;
-           background: var(--glass-bg);
-           border: 1px solid var(--glass-border);
-           border-radius: 16px;
-           -webkit-backdrop-filter: blur(10px); /* Para Safari antiguo */
-           backdrop-filter: blur(10px); /* Estándar */
-           box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-           padding: 25px;
-           z-index: 1;
+            width: 95%;
+            max-width: 1000px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            /* Arreglo para Safari antiguo */
+            -webkit-backdrop-filter: blur(10px); 
+            backdrop-filter: blur(10px); /* Menos blur */
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            padding: 25px;
+            z-index: 1;
         }
 
         /* --- Encabezado --- */
@@ -114,11 +117,23 @@
             padding: 20px;
             height: 350px;
             display: flex;
-            flex-direction: column-reverse;
+            /* CAMBIO: de column-reverse a column */
+            flex-direction: column; 
             align-items: center;
             overflow-y: auto;
             position: relative;
         }
+        
+        
+        /* --- ¡NUEVO CÓDIGO AÑADIDO AQUÍ! --- */
+        /* Esto invierte los items de la pila para que el TOPE esté arriba */
+        #stack-container {
+            display: flex;
+            flex-direction: column-reverse; /* Pone el último item (Tope) arriba */
+            align-items: center;
+            width: 100%;
+        }
+       
 
         .stack-base {
             width: 90%;
@@ -126,6 +141,8 @@
             background: var(--color-neon-cyan);
             border-radius: 5px;
             box-shadow: 0 0 15px var(--color-neon-cyan);
+            /* CAMBIO: Mueve la base al final (abajo) */
+            margin-top: auto; 
         }
 
         .stack-item {
@@ -142,17 +159,6 @@
             position: relative;
             transition: all 0.2s ease-in-out;
             animation: slide-in 0.3s ease-out;
-        }
-
-        .stack-item.top-indicator::after {
-            position: absolute;
-            top: 50%;
-            right: -70px;
-            transform: translateY(-50%);
-            font-size: 0.8rem;
-            color: var(--color-neon-cyan);
-            text-shadow: 0 0 8px var(--color-neon-cyan);
-            animation: pulse 1.5s infinite;
         }
         
         /* --- Estilos de Animación PEEK --- */
@@ -294,7 +300,6 @@
         /* --- Responsividad --- */
         @media (max-width: 800px) {
             .main-content {
-                /* Esto es lo que apila las columnas */
                 flex-direction: column;
             }
             .simulator-container {
@@ -304,8 +309,8 @@
             .stack-visualization {
                 height: 250px;
             }
+            /* Esta regla ya oculta el "TOPE" en móvil */
             .stack-item.top-indicator::after {
-                /* Oculta la etiqueta "TOPE" en móvil para ahorrar espacio */
                 display: none;
             }
             .console-container, .info-container {
@@ -321,7 +326,7 @@
     <main class="simulator-container">
         
         <header class="header">
-            <h1>SIMULADOR DE PILA (Python+HTML)</h1>
+            <h1>Simulador de Pilas</h1>
             <div class="header-line"></div>
         </header>
 
@@ -366,8 +371,7 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             
-            // --- URL del Servidor Python ---
-            const API_URL = ''; // Usamos URLs relativas 
+            const API_URL = ''; // Usamos URLs relativas
 
             // --- Conexión con el DOM ---
             const stackContainer = document.getElementById('stack-container');
@@ -378,7 +382,6 @@
             const consoleLog = document.getElementById('console-log');
             const infoPanel = document.getElementById('info-panel');
 
-            // --- Funciones de Utilidad (Consola e Info) ---
             const sleep = ms => new Promise(res => setTimeout(res, ms));
 
             function logOperation(message, type = 'info') {
@@ -394,9 +397,7 @@
                 infoPanel.innerHTML = htmlContent;
             }
 
-            // --- Controladores de Eventos (Modificados) ---
-
-            // Evento PUSH (llama a /push en Python)
+            // Evento PUSH
             pushBtn.addEventListener('click', async () => {
                 const value = itemInput.value;
                 logOperation(`> PUSH("${value}")`, 'info');
@@ -417,18 +418,16 @@
                     const data = await response.json();
                     
                     if (data.error) {
-                        // Error de Desbordamiento desde Python
                         logOperation(`[ERROR] ${data.error}`, 'error');
                         updateInfoPanel(`
                             <b>¡ERROR DE DESBORDAMIENTO!</b> La pila está llena. No se puede agregar <b>"${value}"</b>.
                             <span class="error-state-details">Estado actual de la pila: [${data.stack.join(', ')}]</span>
                         `);
                     } else {
-                        // Éxito
                         logOperation(`[OK] ${data.message}`, 'success');
                         updateInfoPanel(`Elemento <b>"${value}"</b> agregado al tope.<span class="error-state-details">Estado actual de la pila: [${data.stack.join(', ')}]</span>`);
                         itemInput.value = '';
-                        updateUI(data.stack); // Actualiza la UI con la pila del servidor
+                        updateUI(data.stack);
                     }
                 } catch (err) {
                     logOperation('Error de conexión con el servidor Python.', 'error');
@@ -437,7 +436,7 @@
                 itemInput.focus();
             });
 
-            // Evento POP (llama a /pop en Python)
+            // Evento POP
             popBtn.addEventListener('click', async () => {
                 logOperation('> POP()', 'info');
                 try {
@@ -445,14 +444,12 @@
                     const data = await response.json();
                     
                     if (data.error) {
-                        // Error de Subdesbordamiento
                         logOperation(`[ERROR] ${data.error}`, 'error');
                         updateInfoPanel(`
                             <b>¡ERROR DE SUBDESBORDAMIENTO!</b> La pila está vacía.
                             <span class="error-state-details">Estado actual de la pila: [Vacía]</span>
                         `);
                     } else {
-                        // Éxito
                         logOperation(`[OK] ${data.message}`, 'success');
                         updateInfoPanel(`Elemento quitado del tope.<span class="error-state-details">Estado actual de la pila: [${data.stack.join(', ')}]</span>`);
                         updateUI(data.stack);
@@ -463,11 +460,11 @@
                 }
             });
 
-            // Evento PEEK (llama a /peek y luego anima)
+            // Evento PEEK (La lógica no cambia)
+            // Itera de 0 (base) a N (tope)
             peekBtn.addEventListener('click', async () => {
                 logOperation('> PEEK()', 'info');
                 
-                // 1. Pregunta al servidor el estado actual
                 let serverStack;
                 try {
                     const response = await fetch(`${API_URL}/state`);
@@ -484,10 +481,11 @@
                     return;
                 }
 
-                // 2. Ejecuta la animación en el frontend
                 toggleButtons(false);
                 const items = stackContainer.children;
                 
+                // Este bucle itera de 0 (base) a items.length - 1 (tope)
+                // Con el nuevo CSS, esto se verá como una animación de abajo hacia arriba.
                 for (let i = 0; i < items.length; i++) {
                     const itemElement = items[i];
                     const value = itemElement.textContent;
@@ -536,7 +534,7 @@
                 itemInput.disabled = !enabled;
             }
 
-            // Esta función ahora DIBUJA la pila que recibe del servidor
+            // La lógica de updateUI no cambia
             function updateUI(stackArray) {
                 stackContainer.innerHTML = ''; 
                 
@@ -546,8 +544,9 @@
                     stackElement.classList.add('stack-item');
                     stackElement.textContent = item;
 
-                    // El tope es ahora el último elemento del array
                     if (i === stackArray.length - 1) {
+                        // El último item del array sigue siendo el TOPE
+                        // La nueva regla de CSS se encarga de ponerlo arriba
                         stackElement.classList.add('top-indicator');
                     }
                     stackContainer.appendChild(stackElement);
@@ -560,7 +559,6 @@
                 updateInfoPanel('Sistema listo. Conectando con servidor Python...');
                 setupInfoListeners();
                 
-                // Carga el estado inicial de la pila desde el servidor
                 try {
                     const response = await fetch(`${API_URL}/state`);
                     const data = await response.json();
@@ -577,6 +575,6 @@
         });
     </script>
 </body>
-
 </html>
+
 
